@@ -1,5 +1,5 @@
 class AppConfig {
-  // Endereço base da API backend (Spring Boot rodando na porta 8080)
+  // Desenvolvimento local: o backend Spring Boot roda nesta máquina.
   static const String baseUrl = 'http://localhost:8080';
 
   // Timeout padrão para requisições HTTP

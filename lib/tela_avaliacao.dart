@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'config/app_config.dart';
 
 class TelaAvaliacao extends StatefulWidget {
@@ -46,8 +48,13 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
 
       if (resposta.statusCode == 200) {
         final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
+        final List itensServidor = dados is List
+            ? dados
+            : dados is Map && dados['itens'] is List
+            ? dados['itens'] as List
+            : const [];
         setState(() {
-          itensParaAvaliar = dados is List ? dados : (dados['itens'] ?? []);
+          itensParaAvaliar = itensServidor;
         });
       } else if (resposta.statusCode == 404) {
         setState(() {
@@ -60,7 +67,7 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
       }
     } catch (e) {
       setState(() {
-        itensParaAvaliar = [];
+        erro = 'Falha ao carregar avaliações.';
       });
     } finally {
       if (mounted) {
@@ -80,6 +87,7 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
             headers: {'Content-Type': 'application/json; charset=utf-8'},
             body: jsonEncode({
               'servico_id': servicoId,
+              'cpf': widget.cpf.replaceAll(RegExp(r'[^0-9]'), ''),
               'nota': nota,
               'comentario': _comentarios[servicoId]?.text.trim() ?? '',
             }),
@@ -95,14 +103,17 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
         carregarItensPendentes();
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao enviar (${response.statusCode}). Tente novamente.')),
+          SnackBar(
+            content: Text(
+              'Erro ao enviar (${response.statusCode}). Tente novamente.',
+            ),
+          ),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro de conexão: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Erro de conexão: $e')));
       }
     }
   }
@@ -151,7 +162,11 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(Icons.rate_review_outlined, size: 56, color: Colors.grey),
+                      Icon(
+                        Icons.rate_review_outlined,
+                        size: 56,
+                        color: Colors.grey,
+                      ),
                       SizedBox(height: 12),
                       Text(
                         'Nenhuma compra ou atendimento pendente para avaliar.',
@@ -171,9 +186,15 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                 itemCount: itensParaAvaliar.length,
                 itemBuilder: (context, index) {
                   final item = itensParaAvaliar[index];
-                  final int servicoId = item['id'] ?? item['servico_id'] ?? widget.servicoId ?? 1;
-                  final String nomePet = item['nome_pet'] ?? item['nomePet'] ?? item['pet'] ?? 'Pet';
-                  final String servico = item['descricao'] ?? item['servico'] ?? 'Atendimento';
+                  final int servicoId =
+                      item['id'] ?? item['servico_id'] ?? widget.servicoId ?? 1;
+                  final String nomePet =
+                      item['nome_pet'] ??
+                      item['nomePet'] ??
+                      item['pet'] ??
+                      'Pet';
+                  final String servico =
+                      item['descricao'] ?? item['servico'] ?? 'Atendimento';
                   final bool compra = item['tipo'] == 'compra';
                   final petId = item['pet_id'];
                   final comentarioController = _comentarios.putIfAbsent(
@@ -184,7 +205,9 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                   return Card(
                     elevation: 1,
                     margin: const EdgeInsets.only(bottom: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
                     child: Padding(
                       padding: const EdgeInsets.all(16),
                       child: Column(
@@ -192,7 +215,13 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                         children: [
                           Row(
                             children: [
-                              Icon(compra ? Icons.shopping_bag_outlined : Icons.pets, color: Colors.indigo, size: 28),
+                              Icon(
+                                compra
+                                    ? Icons.shopping_bag_outlined
+                                    : Icons.pets,
+                                color: Colors.indigo,
+                                size: 28,
+                              ),
                               const SizedBox(width: 14),
                               Expanded(
                                 child: Column(
@@ -200,15 +229,34 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                                   children: [
                                     Text(
                                       nomePet,
-                                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                                      style: const TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.bold,
+                                      ),
                                     ),
                                     if (!compra && petId != null)
                                       Text(
                                         'Pet #$petId',
-                                        style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                                        style: TextStyle(
+                                          color: Colors.grey.shade600,
+                                          fontSize: 12,
+                                        ),
                                       ),
-                                    Text('Serviço: $servico', style: TextStyle(color: Colors.grey.shade700)),
-                                    Text(compra ? 'Status: Compra concluída' : 'Status: Finalizado', style: const TextStyle(color: Colors.green, fontWeight: FontWeight.w600)),
+                                    Text(
+                                      'Serviço: $servico',
+                                      style: TextStyle(
+                                        color: Colors.grey.shade700,
+                                      ),
+                                    ),
+                                    Text(
+                                      compra
+                                          ? 'Status: Compra concluída'
+                                          : 'Status: Finalizado',
+                                      style: const TextStyle(
+                                        color: Colors.green,
+                                        fontWeight: FontWeight.w600,
+                                      ),
+                                    ),
                                   ],
                                 ),
                               ),
@@ -237,26 +285,50 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
                               TextButton(
                                 style: TextButton.styleFrom(
                                   backgroundColor: Colors.red.shade50,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                 ),
                                 onPressed: () => _enviarAvaliacao(servicoId, 1),
-                                child: const Text('Ruim (1)', style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold)),
+                                child: const Text(
+                                  'Ruim (1)',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                               TextButton(
                                 style: TextButton.styleFrom(
                                   backgroundColor: Colors.orange.shade50,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                 ),
                                 onPressed: () => _enviarAvaliacao(servicoId, 2),
-                                child: Text('Bom (2)', style: TextStyle(color: Colors.orange.shade900, fontWeight: FontWeight.bold)),
+                                child: Text(
+                                  'Bom (2)',
+                                  style: TextStyle(
+                                    color: Colors.orange.shade900,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                               ElevatedButton(
                                 style: ElevatedButton.styleFrom(
                                   backgroundColor: Colors.green,
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
                                 ),
                                 onPressed: () => _enviarAvaliacao(servicoId, 3),
-                                child: const Text('Excelente (3)', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                                child: const Text(
+                                  'Excelente (3)',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                               ),
                             ],
                           ),

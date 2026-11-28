@@ -96,8 +96,9 @@ class _TelaPetsState extends State<TelaPets> {
     if (confirmar != true) return;
 
     try {
+      final cpfLimpo = widget.cpf.replaceAll(RegExp(r'[^0-9]'), '');
       final resposta = await http
-          .delete(Uri.parse('${AppConfig.baseUrl}/api/pets/$id?cpf=${widget.cpf.replaceAll(RegExp(r'[^0-9]'), '')}'))
+          .delete(Uri.parse('${AppConfig.baseUrl}/api/pets/$id?cpf=$cpfLimpo'))
           .timeout(AppConfig.timeout);
 
       if (resposta.statusCode == 200) {
@@ -125,6 +126,7 @@ class _TelaPetsState extends State<TelaPets> {
     return Scaffold(
       backgroundColor: const Color.fromARGB(255, 251, 248, 255),
       floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'botao-novo-pet',
         backgroundColor: const Color.fromARGB(255, 26, 58, 27),
         icon: const Icon(Icons.add, color: Colors.white),
         label: const Text('Novo Pet', style: TextStyle(color: Colors.white)),

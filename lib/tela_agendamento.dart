@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 import 'package:flutter_application_1/tela_novo_agendamento.dart';
 import 'package:http/http.dart' as http;
 
@@ -18,7 +19,7 @@ class TelaAgendamentoState extends State<TelaAgendamento> {
   bool carregando = true;
   String? erro;
 
-  final String baseUrl = 'http://localhost:8080';
+  final String baseUrl = AppConfig.baseUrl;
 
   @override
   void initState() {
@@ -71,38 +72,31 @@ class TelaAgendamentoState extends State<TelaAgendamento> {
   }
 
   Future<void> cancelarAgendamentos(int idagenda) async {
-  try {
-    final url = Uri.parse(
-      '$baseUrl/api/agendamentos/$idagenda/cancelar',
-    );
+    try {
+      final cpfLimpo = widget.cpf.replaceAll(RegExp(r'[^0-9]'), '');
+      final url = Uri.parse('$baseUrl/app/agendamentos/$idagenda/cancelar?cpf=$cpfLimpo');
 
-    final resposta = await http.put(url);
+      final resposta = await http.put(url);
 
-    if (resposta.statusCode == 200) {
-      await carregarAgendamentos();
-    } else {
+      if (resposta.statusCode == 200) {
+        await carregarAgendamentos();
+      } else {
+        if (!mounted) return;
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Não foi possível cancelar o agendamento.'),
+          ),
+        );
+      }
+    } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Não foi possível cancelar o agendamento.',
-          ),
-        ),
+        const SnackBar(content: Text('Erro ao conectar ao servidor.')),
       );
     }
-  } catch (e) {
-    if (!mounted) return;
-
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Erro ao conectar ao servidor.',
-        ),
-      ),
-    );
   }
-}
 
   Color _statusColor(String status) {
     switch (status.toLowerCase()) {
@@ -210,7 +204,9 @@ class TelaAgendamentoState extends State<TelaAgendamento> {
         String textoOuPadrao(dynamic valor, [String padrao = 'Não informada']) {
           if (valor == null) return padrao;
           final texto = valor.toString().trim();
-          if (texto.isEmpty || texto.toLowerCase() == 'null' || texto.toLowerCase() == 'undefined') {
+          if (texto.isEmpty ||
+              texto.toLowerCase() == 'null' ||
+              texto.toLowerCase() == 'undefined') {
             return padrao;
           }
           return texto;
@@ -281,19 +277,21 @@ class TelaAgendamentoState extends State<TelaAgendamento> {
                 Text(
                   "🛁 Especialidade: ${textoOuPadrao(agendamento['servico'])}",
                 ),
-                Text("📂 Categoria: ${textoOuPadrao(agendamento['categoria'])}"),
                 Text(
-                  "📅 Data: ${dataFormatada(agendamento['data_agendamento'])}",
+                  "📂 Categoria: ${textoOuPadrao(agendamento['categoria'])}",
+                ),
+                Text(
+                  "📅 Data: ${dataFormatada(agendamento['data_agendamento'] ?? agendamento['data'])}",
                 ),
 
                 Text(
-                  "⏰ Hora: ${textoOuPadrao(agendamento['hora_agendamento'])}",
+                  "⏰ Hora: ${textoOuPadrao(agendamento['hora_agendamento'] ?? agendamento['hora'])}",
                 ),
 
                 const SizedBox(height: 12),
 
                 // Botão de cancelar
-               if (status.toLowerCase() == 'agendado')
+                if (status.toLowerCase() == 'agendado')
                   Align(
                     alignment: Alignment.centerRight,
                     child: ElevatedButton.icon(
@@ -371,6 +369,7 @@ class TelaAgendamentoState extends State<TelaAgendamento> {
       ),
 
       floatingActionButton: FloatingActionButton(
+        heroTag: 'botao-novo-agendamento',
         onPressed: abrirNovoAgendamento,
         shape: const CircleBorder(
           side: BorderSide(color: Colors.white, width: 2.0),

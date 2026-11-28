@@ -24,18 +24,28 @@ smart-pet-projeto/
 
 ## Executar no Windows
 
-Abra PowerShell nesta pasta:
+Abra dois terminais na raiz do projeto `smartpet`.
+
+No primeiro, inicie o backend local:
 
 ```powershell
+cd web\smartpet-web\backend-spring
+.\mvnw.cmd spring-boot:run
+```
+
+No segundo, inicie o aplicativo Flutter para Chrome:
+
+```powershell
+cd mobile\smart-pet-projeto
 flutter pub get
-flutter run -d windows
+flutter run -d chrome
 ```
 
 Para conferir os dispositivos disponíveis, use `flutter devices`; então execute `flutter run -d <id-do-dispositivo>`.
 
-## Conexão com o backend
+## Conexão local com o backend
 
-O endereço padrão está em `lib/config/app_config.dart` e aponta para `http://localhost:8080`, adequado quando o backend roda na mesma máquina. Em um celular físico, altere `baseUrl` para o endereço IP da máquina que está executando o backend, mantendo a porta 8080.
+O app usa `http://localhost:8080` e o backend local deve permanecer aberto no primeiro terminal. O celular físico não compartilha o `localhost` do computador; para testá-lo, use o endereço IP local do computador.
 
 ## Principais fluxos
 

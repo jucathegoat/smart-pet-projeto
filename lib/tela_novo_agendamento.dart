@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 
 import 'package:http/http.dart' as http;
 
@@ -22,7 +23,57 @@ class _TelaNovoAgendamentoState extends State<TelaNovoAgendamento> {
   List<dynamic> listaServicos = [];
   List<dynamic> listaPets = [];
   bool salvando = false;
-  final String baseUrl = 'http://localhost:8080';
+  final String baseUrl = AppConfig.baseUrl;
+
+  String? _normalizarId(dynamic valor) {
+    if (valor == null) return null;
+    final id = valor.toString().trim();
+    return id.isEmpty || id.toLowerCase() == 'null' ? null : id;
+  }
+
+  String? _idServico(dynamic servico) {
+    if (servico is! Map) return null;
+    return _normalizarId(
+      servico['codigo'] ?? servico['codigo_servico'] ?? servico['id'],
+    );
+  }
+
+  String? _idPet(dynamic pet) {
+    if (pet is! Map) return null;
+    return _normalizarId(pet['id'] ?? pet['codigo_pet'] ?? pet['codigoPet']);
+  }
+
+  List<DropdownMenuItem<String>> get _opcoesServicos {
+    final idsIncluidos = <String>{};
+    return listaServicos
+        .whereType<Map>()
+        .map((servico) {
+          final id = _idServico(servico);
+          if (id == null || !idsIncluidos.add(id)) return null;
+          return DropdownMenuItem<String>(
+            value: id,
+            child: Text(servico['nome']?.toString() ?? 'Serviço'),
+          );
+        })
+        .whereType<DropdownMenuItem<String>>()
+        .toList();
+  }
+
+  List<DropdownMenuItem<String>> get _opcoesPets {
+    final idsIncluidos = <String>{};
+    return listaPets
+        .whereType<Map>()
+        .map((pet) {
+          final id = _idPet(pet);
+          if (id == null || !idsIncluidos.add(id)) return null;
+          return DropdownMenuItem<String>(
+            value: id,
+            child: Text(pet['nome']?.toString() ?? 'Pet'),
+          );
+        })
+        .whereType<DropdownMenuItem<String>>()
+        .toList();
+  }
 
   @override
   void initState() {
@@ -224,14 +275,7 @@ class _TelaNovoAgendamentoState extends State<TelaNovoAgendamento> {
                           labelText: "Serviço",
                           prefixIcon: const Icon(Icons.medical_services),
                         ),
-                        items: listaServicos.map<DropdownMenuItem<String>>((
-                          servico,
-                        ) {
-                          return DropdownMenuItem<String>(
-                            value: servico['codigo'].toString(),
-                            child: Text(servico['nome']),
-                          );
-                        }).toList(),
+                        items: _opcoesServicos,
                         onChanged: (value) {
                           setState(() {
                             servicoSelecionado = value;
@@ -250,12 +294,7 @@ class _TelaNovoAgendamentoState extends State<TelaNovoAgendamento> {
                           labelText: "Pet",
                           prefixIcon: const Icon(Icons.pets),
                         ),
-                        items: listaPets.map<DropdownMenuItem<String>>((pet) {
-                          return DropdownMenuItem<String>(
-                            value: pet['id'].toString(),
-                            child: Text(pet['nome']),
-                          );
-                        }).toList(),
+                        items: _opcoesPets,
                         onChanged: (value) {
                           setState(() {
                             petSelecionado = value;

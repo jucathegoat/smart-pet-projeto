@@ -1,10 +1,15 @@
 import 'dart:convert';
+
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
+
 import 'config/app_config.dart';
 
 class TelaLoja extends StatefulWidget {
-  const TelaLoja({super.key, required this.cpf});
+  const TelaLoja({
+    super.key,
+    required this.cpf,
+  });
 
   final String cpf;
 
@@ -46,16 +51,24 @@ class _TelaLojaState extends State<TelaLoja> {
           lista = [];
         }
 
-        return lista.map((item) => {
-          'id': item['id'] ?? item['id_produto'] ?? item['codigo'],
-          'nome': item['nome'] ?? 'Produto',
-          'marca': item['marca'] ?? '',
-          'tipo': item['tipo'] ?? item['categoria'] ?? '',
-          'estoque': item['estoque'] ?? 0,
-          'preco': item['preco'] ?? 0.0,
-          'codigo': item['codigo'] ?? '',
-          'url': item['url'] ?? '',
-        }).toList();
+        return lista
+            .map(
+              (item) => {
+                // O backend Spring serializa o identificador como `codigo`.
+                'id': item['id'] ??
+                    item['id_produto'] ??
+                    item['idProduto'] ??
+                    item['codigo'],
+                'nome': item['nome'] ?? 'Produto',
+                'marca': item['marca'] ?? '',
+                'tipo': item['tipo'] ?? item['categoria'] ?? '',
+                'estoque': item['estoque'] ?? 0,
+                'preco': item['preco'] ?? 0.0,
+                'codigo': item['codigo'] ?? '',
+                'url': item['url'] ?? '',
+              },
+            )
+            .toList();
       } else {
         throw Exception('Erro ao carregar produtos (${response.statusCode})');
       }
@@ -91,127 +104,33 @@ class _TelaLojaState extends State<TelaLoja> {
 
       final dynamic dados = jsonDecode(utf8.decode(resposta.bodyBytes));
       if (!mounted) return;
-      if (resposta.statusCode < 200 || resposta.statusCode >= 300 || dados['sucesso'] != true) {
+      if (resposta.statusCode < 200 ||
+          resposta.statusCode >= 300 ||
+          dados['sucesso'] != true) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(dados['mensagem']?.toString() ?? 'Não foi possível concluir a compra.')),
+          SnackBar(
+            content: Text(
+              dados['mensagem']?.toString() ??
+                  'Não foi possível concluir a compra.',
+            ),
+          ),
         );
         return;
       }
 
       await _refresh();
       if (!mounted) return;
-      final idVenda = int.tryParse(dados['id_venda']?.toString() ?? '');
-      if (idVenda != null) {
-        await _avaliarCompra(idVenda, produto['nome']?.toString() ?? 'Produto');
-      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Compra realizada com sucesso!')),
+      );
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erro ao comprar: $e')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text('Erro ao comprar: $e')));
       }
     } finally {
       if (mounted) setState(() => _comprandoId = null);
     }
-  }
-
-  Future<void> _avaliarCompra(int idVenda, String nomeProduto) async {
-    final comentarioController = TextEditingController();
-    var nota = 3;
-    var enviando = false;
-    String? erro;
-
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Avalie sua compra'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(nomeProduto),
-                const SizedBox(height: 12),
-                const Text('Como foi sua experiência?'),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 8,
-                  children: [1, 2, 3].map((valor) => ChoiceChip(
-                    label: Text(['Ruim', 'Bom', 'Excelente'][valor - 1]),
-                    selected: nota == valor,
-                    onSelected: enviando ? null : (_) => setDialogState(() => nota = valor),
-                  )).toList(),
-                ),
-                const SizedBox(height: 12),
-                TextField(
-                  controller: comentarioController,
-                  maxLength: 255,
-                  maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Comentário (opcional)',
-                    border: OutlineInputBorder(),
-                  ),
-                ),
-                if (erro != null)
-                  Text(erro!, style: const TextStyle(color: Colors.red)),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: enviando ? null : () => Navigator.pop(dialogContext),
-              child: const Text('Agora não'),
-            ),
-            ElevatedButton(
-              onPressed: enviando
-                  ? null
-                  : () async {
-                      setDialogState(() {
-                        enviando = true;
-                        erro = null;
-                      });
-                      try {
-                        final resposta = await http.post(
-                          Uri.parse('${AppConfig.baseUrl}/api/avaliacoes'),
-                          headers: {'Content-Type': 'application/json; charset=utf-8'},
-                          body: jsonEncode({
-                            'servico_id': 1000 + idVenda,
-                            'nota': nota,
-                            'comentario': comentarioController.text.trim(),
-                            'nome_pet': 'Compra na Loja',
-                            'descricao': nomeProduto,
-                          }),
-                        ).timeout(AppConfig.timeout);
-                        final dynamic dados = jsonDecode(utf8.decode(resposta.bodyBytes));
-                        if (resposta.statusCode >= 200 && resposta.statusCode < 300 && dados['sucesso'] == true) {
-                          if (dialogContext.mounted) Navigator.pop(dialogContext);
-                          if (mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(content: Text('Obrigado pela avaliação da compra!')),
-                            );
-                          }
-                        } else {
-                          setDialogState(() {
-                            enviando = false;
-                            erro = dados['mensagem']?.toString() ?? 'Não foi possível enviar a avaliação.';
-                          });
-                        }
-                      } catch (_) {
-                        setDialogState(() {
-                          enviando = false;
-                          erro = 'Falha ao conectar para enviar a avaliação.';
-                        });
-                      }
-                    },
-              child: enviando ? const Text('Enviando…') : const Text('Enviar avaliação'),
-            ),
-          ],
-        ),
-      ),
-    );
-    comentarioController.dispose();
   }
 
   @override
@@ -222,7 +141,9 @@ class _TelaLojaState extends State<TelaLoja> {
         future: _produtosFuture,
         builder: (context, snapshot) {
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator(color: Colors.indigo));
+            return const Center(
+              child: CircularProgressIndicator(color: Colors.indigo),
+            );
           }
 
           if (snapshot.hasError) {
@@ -269,7 +190,9 @@ class _TelaLojaState extends State<TelaLoja> {
 
                 return Card(
                   elevation: 1,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -277,16 +200,26 @@ class _TelaLojaState extends State<TelaLoja> {
                         child: Container(
                           decoration: BoxDecoration(
                             color: Colors.grey.shade100,
-                            borderRadius: const BorderRadius.vertical(top: Radius.circular(12)),
+                            borderRadius: const BorderRadius.vertical(
+                              top: Radius.circular(12),
+                            ),
                           ),
                           child: Center(
                             child: url != null && url.startsWith('http')
                                 ? Image.network(
                                     url,
                                     fit: BoxFit.cover,
-                                    errorBuilder: (_, __, ___) => const Icon(Icons.pets, size: 48, color: Colors.indigo),
+                                    errorBuilder: (_, __, ___) => const Icon(
+                                      Icons.pets,
+                                      size: 48,
+                                      color: Colors.indigo,
+                                    ),
                                   )
-                                : const Icon(Icons.shopping_bag_outlined, size: 48, color: Colors.indigo),
+                                : const Icon(
+                                    Icons.shopping_bag_outlined,
+                                    size: 48,
+                                    color: Colors.indigo,
+                                  ),
                           ),
                         ),
                       ),
@@ -299,11 +232,16 @@ class _TelaLojaState extends State<TelaLoja> {
                               prod['nome'] ?? '',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
                             Text(
                               prod['marca'] ?? '',
-                              style: TextStyle(fontSize: 12, color: Colors.grey.shade600),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.grey.shade600,
+                              ),
                             ),
                             const SizedBox(height: 6),
                             Text(
@@ -318,15 +256,23 @@ class _TelaLojaState extends State<TelaLoja> {
                             SizedBox(
                               width: double.infinity,
                               child: ElevatedButton.icon(
-                                onPressed: _comprandoId == null ? () => _comprar(prod) : null,
+                                onPressed: _comprandoId == null
+                                    ? () => _comprar(prod)
+                                    : null,
                                 icon: _comprandoId == prod['id']
                                     ? const SizedBox(
                                         width: 16,
                                         height: 16,
-                                        child: CircularProgressIndicator(strokeWidth: 2),
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                        ),
                                       )
                                     : const Icon(Icons.shopping_cart_outlined),
-                                label: Text(_comprandoId == prod['id'] ? 'Comprando…' : 'Comprar'),
+                                label: Text(
+                                  _comprandoId == prod['id']
+                                      ? 'Comprando…'
+                                      : 'Comprar',
+                                ),
                               ),
                             ),
                           ],

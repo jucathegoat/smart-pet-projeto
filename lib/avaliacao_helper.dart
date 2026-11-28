@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
 
 Future<void> enviarAvaliacao(BuildContext context, int servicoId, int nota) async {
  
-  final url = Uri.parse('http://localhost:8086/api/avaliacoes'); 
+  final url = Uri.parse('${AppConfig.baseUrl}/api/avaliacoes');
 
   try {
     final response = await http.post(

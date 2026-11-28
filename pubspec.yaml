@@ -40,7 +40,6 @@ flutter:
     - assets/images/banner8.png
     - assets/images/banner9.png
     - assets/images/logo.png
-    - flutter.env
 
 dependency_overrides:
   material_color_utilities: ^0.13.1

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 import 'package:flutter_application_1/main.dart';
 import 'package:flutter_application_1/tela_cadastro.dart';
 import 'package:http/http.dart' as http;
@@ -25,7 +26,7 @@ class TelaLoginState extends State<TelaLogin> {
 
 
   Future<void> fazerLoign() async {
-    var url = Uri.parse('http://localhost:8080/login/usuario');
+    var url = Uri.parse('${AppConfig.baseUrl}/login/usuario');
     var resposta = await http.post(
       url,
       headers: {'Content-Type': 'application/json'},

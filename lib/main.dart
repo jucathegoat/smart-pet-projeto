@@ -84,13 +84,6 @@ class _TelaInicialState extends State<TelaInicial> {
     setState(() {
       _navIndex = navIndex;
 
-      if (navIndex == 4) {
-        _screens[6] = TelaAvaliacao(
-          key: UniqueKey(),
-          cpf: widget.cpf,
-        );
-      }
-
       switch (navIndex) {
         case 0:
           _selectedIndex = 0; // Home

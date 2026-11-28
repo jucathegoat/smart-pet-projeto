@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 import 'package:http/http.dart' as http;
 
 import 'dart:convert';
@@ -41,31 +42,68 @@ class _TelaCadastroPetState extends State<TelaCadastroPet> {
     super.dispose();
   }
 
-  Future<void> cadastrarPet() async {
-    var url = Uri.parse('http://localhost:8080/cadastrar/pet');
-    var resposta = await http.post(
-      url,
-      headers: {'Content-Type': 'application/json'},
-      body: jsonEncode({
-        'cpf': widget.cpf,
-        'nome': nomeControler.text,
-        'especie': especieControler.text,
-        'raca': racaControler.text,
-        'porte': porteControler.text,
-        'peso': pesoControler.text,
-        'n_documento': nDocumentoControler.text,
-        'idade': int.parse(idadeControler.text),
-      }),
-    );
+  Future<bool> cadastrarPet() async {
+    final nome = nomeControler.text.trim();
+    final especie = especieControler.text.trim();
+    final documentoPet = nDocumentoControler.text.trim();
+    final textoIdade = idadeControler.text.trim();
+    final idade = textoIdade.isEmpty ? 1 : int.tryParse(textoIdade);
 
-    if (!mounted) return;
+    if (nome.isEmpty || especie.isEmpty || idade == null || idade < 0) {
+      setState(() {
+        erroNome = nome.isEmpty ? 'Informe o nome do pet' : erroNome;
+        erroEspecie = especie.isEmpty ? 'Informe a espécie' : erroEspecie;
+        erroIdade = idade == null || idade < 0
+            ? 'Informe uma idade inteira válida'
+            : erroIdade;
+      });
+      return false;
+    }
 
-    if (resposta.statusCode == 201 || resposta.statusCode == 200) {
+    try {
+      final resposta = await http
+          .post(
+            Uri.parse('${AppConfig.baseUrl}/cadastrar/pet'),
+            headers: {'Content-Type': 'application/json; charset=utf-8'},
+            body: jsonEncode({
+              'cpf': widget.cpf,
+              'nome': nome,
+              'especie': especie,
+              'raca': racaControler.text.trim(),
+              'porte': porteControler.text.trim(),
+              'peso': pesoControler.text.trim(),
+              'n_documento': documentoPet.isEmpty ? null : documentoPet,
+              'idade': idade,
+            }),
+          )
+          .timeout(AppConfig.timeout);
+
+      if (!mounted) return false;
+
+      if (resposta.statusCode == 201 || resposta.statusCode == 200) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Pet cadastrado com sucesso!')),
+        );
+        return true;
+      }
+
+      var mensagem =
+          'Não foi possível cadastrar o pet (${resposta.statusCode}).';
+      try {
+        final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
+        if (dados is Map && dados['mensagem'] != null) {
+          mensagem = dados['mensagem'].toString();
+        }
+      } catch (_) {}
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Pet cadastrado com sucesso!')));
-    } else {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Erro ao cadastrar pet')));
+          .showSnackBar(SnackBar(content: Text(mensagem)));
+      return false;
+    } catch (_) {
+      if (!mounted) return false;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Não foi possível conectar ao servidor.')),
+      );
+      return false;
     }
   }
 
@@ -175,9 +213,10 @@ class _TelaCadastroPetState extends State<TelaCadastroPet> {
                       ),
                       SizedBox(height: 10),
                       TextField(
+                        controller: nDocumentoControler,
                         decoration: campo(
-                          label: "Documento",
-                          hint: "Número do documento",
+                          label: "Documento (opcional)",
+                          hint: "Documento do pet, se houver",
                           icon: Icons.badge,
                         ),
                       ),
@@ -305,9 +344,9 @@ class _TelaCadastroPetState extends State<TelaCadastroPet> {
                     height: 48,
                     child: ElevatedButton.icon(
                       onPressed: () async {
-                        await cadastrarPet();
+                        final cadastrado = await cadastrarPet();
 
-                        if (!mounted) return;
+                        if (!mounted || !cadastrado) return;
 
                         Navigator.pop(context, true);
                       },

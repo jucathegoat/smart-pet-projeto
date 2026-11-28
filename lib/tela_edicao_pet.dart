@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_application_1/config/app_config.dart';
 import 'package:http/http.dart' as http;
 
 import 'dart:convert';
@@ -46,7 +47,9 @@ class _TelaEdicaoPetState extends State<TelaEdicaoPet> {
   }
 
   Future<void> atualizarPet() async {
-    var url = Uri.parse('http://localhost:8080/api/pets/${widget.codigoPet}');
+    var url = Uri.parse(
+      '${AppConfig.baseUrl}/api/pets/${widget.codigoPet}',
+    );
     var resposta = await http.put(
       url,
       headers: {'Content-Type': 'application/json'},

@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:mask_text_input_formatter/mask_text_input_formatter.dart';
+import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 
 import 'dart:convert';
@@ -26,15 +26,8 @@ class _TelaCadastroState extends State<TelaCadastro> {
 
   bool salvando = false;
 
-  final cpfFormatter = MaskTextInputFormatter(
-    mask: '###.###.###-##',
-    filter: {"#": RegExp(r'[0-9]')},
-  );
-
-  final telefoneFormatter = MaskTextInputFormatter(
-    mask: '(##) #####-####',
-    filter: {"#": RegExp(r'[0-9]')},
-  );
+  final cpfFormatter = const _CpfInputFormatter();
+  final telefoneFormatter = const _TelefoneInputFormatter();
 
   bool validarCPF(String cpf) {
     cpf = cpf.replaceAll(RegExp(r'[^0-9]'), '');
@@ -333,6 +326,60 @@ class _TelaCadastroState extends State<TelaCadastro> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _CpfInputFormatter extends TextInputFormatter {
+  const _CpfInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final cpf = digits.length > 11 ? digits.substring(0, 11) : digits;
+    final formatted = StringBuffer();
+    for (var i = 0; i < cpf.length; i++) {
+      if (i == 3 || i == 6) formatted.write('.');
+      if (i == 9) formatted.write('-');
+      formatted.write(cpf[i]);
+    }
+    final text = formatted.toString();
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
+}
+
+class _TelefoneInputFormatter extends TextInputFormatter {
+  const _TelefoneInputFormatter();
+
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
+    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final telefone = digits.length > 11 ? digits.substring(0, 11) : digits;
+    String text;
+    if (telefone.length <= 2) {
+      text = telefone;
+    } else if (telefone.length <= 10) {
+      text = '(${telefone.substring(0, 2)}) ${telefone.substring(2)}';
+      if (telefone.length > 6) {
+        text = '(${telefone.substring(0, 2)}) '
+            '${telefone.substring(2, 6)}-${telefone.substring(6)}';
+      }
+    } else {
+      text = '(${telefone.substring(0, 2)}) '
+          '${telefone.substring(2, 7)}-${telefone.substring(7)}';
+    }
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
     );
   }
 }
