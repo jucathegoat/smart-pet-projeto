@@ -44,7 +44,8 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
       final cpfLimpo = widget.cpf.replaceAll(RegExp(r'[^0-9]'), '');
       final resposta = await http
           .get(Uri.parse('${widget.urlApi}/pendentes?cpf=$cpfLimpo'))
-          .timeout(AppConfig.timeout);
+          // O backend local pode demorar mais de 10s ao consultar o banco remoto.
+          .timeout(const Duration(seconds: 30));
 
       if (resposta.statusCode == 200) {
         final dados = jsonDecode(utf8.decode(resposta.bodyBytes));
@@ -92,7 +93,7 @@ class _TelaAvaliacaoState extends State<TelaAvaliacao> {
               'comentario': _comentarios[servicoId]?.text.trim() ?? '',
             }),
           )
-          .timeout(AppConfig.timeout);
+          .timeout(const Duration(seconds: 30));
 
       if (!mounted) return;
 

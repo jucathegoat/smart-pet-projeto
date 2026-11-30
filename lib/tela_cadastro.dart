@@ -338,7 +338,7 @@ class _CpfInputFormatter extends TextInputFormatter {
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final digits = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final digits = newValue.text.replaceAll(RegExp(r'\D'), '');
     final cpf = digits.length > 11 ? digits.substring(0, 11) : digits;
     final formatted = StringBuffer();
     for (var i = 0; i < cpf.length; i++) {
