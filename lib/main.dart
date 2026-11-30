@@ -224,13 +224,17 @@ class HomeContent extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final nomeBoasVindas = usuario.trim().toLowerCase() == 'fl12345'
+        ? 'teste'
+        : usuario;
+
     return SingleChildScrollView(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            "Olá $usuario, seja bem-vindo!",
+            "Olá $nomeBoasVindas, seja bem-vindo!",
             style: const TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.bold,

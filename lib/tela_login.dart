@@ -50,6 +50,10 @@ class TelaLoginState extends State<TelaLogin> {
           ),
         );
       }
+    } else if (resposta.statusCode == 403) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Usuário ou senha inválidos.')),
+      );
     } else if (resposta.statusCode == 500) {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Ops! Ocorreu um erro no servidor.')));
